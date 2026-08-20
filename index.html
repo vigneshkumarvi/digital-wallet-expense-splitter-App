@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Wallet & Expense Splitter</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#eef2f7;
+    color:#222;
+}
+
+header{
+    background:#062b63;
+    color:white;
+    padding:25px;
+    text-align:center;
+}
+
+header h1{
+    font-size:32px;
+}
+
+header p{
+    margin-top:8px;
+    font-size:15px;
+}
+
+.container{
+    width:90%;
+    max-width:1100px;
+    margin:25px auto;
+}
+
+.dashboard{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:20px;
+    margin-bottom:25px;
+}
+
+.card{
+    background:white;
+    padding:22px;
+    border-radius:12px;
+    box-shadow:0 3px 10px #bbb;
+}
+
+.card h3{
+    color:#555;
+    margin-bottom:10px;
+}
+
+.amount{
+    font-size:25px;
+    font-weight:bold;
+    color:#062b63;
+}
+
+.main{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:25px;
+}
+
+.form-box,.history-box{
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 3px 10px #bbb;
+}
+
+h2{
+    color:#062b63;
+    margin-bottom:20px;
+}
+
+label{
+    display:block;
+    margin-top:12px;
+    font-weight:bold;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    margin-top:6px;
+    border:1px solid #ccc;
+    border-radius:7px;
+}
+
+button{
+    width:100%;
+    margin-top:20px;
+    padding:13px;
+    border:0;
+    border-radius:7px;
+    background:#07883f;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#056c32;
+}
+
+.result{
+    margin-top:20px;
+    background:#e5f8ed;
+    padding:15px;
+    border-radius:8px;
+    color:#075b2d;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+th,td{
+    padding:12px 8px;
+    border-bottom:1px solid #ddd;
+    text-align:left;
+    font-size:14px;
+}
+
+th{
+    background:#062b63;
+    color:white;
+}
+
+.delete{
+    background:#d62828;
+    padding:7px;
+    margin:0;
+    width:auto;
+    font-size:12px;
+}
+
+footer{
+    margin-top:30px;
+    background:#062b63;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+@media(max-width:800px){
+    .dashboard{
+        grid-template-columns:1fr;
+    }
+
+    .main{
+        grid-template-columns:1fr;
+    }
+
+    header h1{
+        font-size:24px;
+    }
+
+    .container{
+        width:94%;
+    }
+
+    table{
+        font-size:12px;
+    }
+
+    th,td{
+        padding:8px 5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>💳 Digital Wallet & Expense Splitter</h1>
+    <p>Manage Personal Expenses and Split Bills Easily</p>
+</header>
+
+<div class="container">
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+
+        <div class="card">
+            <h3>💰 Total Expenses</h3>
+            <div class="amount" id="totalExpense">₹0.00</div>
+        </div>
+
+        <div class="card">
+            <h3>📊 Total Transactions</h3>
+            <div class="amount" id="totalTransactions">0</div>
+        </div>
+
+        <div class="card">
+            <h3>👥 Total People</h3>
+            <div class="amount" id="totalPeople">0</div>
+        </div>
+
+    </div>
+
+    <div class="main">
+
+        <!-- Add Expense -->
+        <div class="form-box">
+
+            <h2>➕ Record New Expense</h2>
+
+            <label>Expense Name</label>
+            <input type="text" id="expenseName"
+                   placeholder="Example: Dinner">
+
+            <label>Total Amount (₹)</label>
+            <input type="number" id="amount"
+                   placeholder="Example: 1200">
+
+            <label>Number of People</label>
+            <input type="number" id="people"
+                   placeholder="Example: 4" min="1">
+
+            <label>Paid By</label>
+            <input type="text" id="paidBy"
+                   placeholder="Example: Vignesh">
+
+            <button onclick="addExpense()">
+                Save & Split Bill
+            </button>
+
+            <div class="result" id="result">
+                Enter expense details to calculate the split.
+            </div>
+
+        </div>
+
+        <!-- Transaction History -->
+        <div class="history-box">
+
+            <h2>📋 Transaction History</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Expense</th>
+                        <th>Amount</th>
+                        <th>Share</th>
+                        <th>Paid By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="history">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    <p>Digital Wallet & Expense Splitter</p>
+    <p>HTML5 | CSS3 | JavaScript</p>
+</footer>
+
+<script>
+
+let transactions =
+    JSON.parse(localStorage.getItem("transactions")) || [];
+
+/* Add Expense */
+function addExpense(){
+
+    let name =
+        document.getElementById("expenseName").value;
+
+    let amount =
+        parseFloat(document.getElementById("amount").value);
+
+    let people =
+        parseInt(document.getElementById("people").value);
+
+    let paidBy =
+        document.getElementById("paidBy").value;
+
+    if(name === "" || isNaN(amount) ||
+       isNaN(people) || paidBy === ""){
+
+        alert("Please fill all fields.");
+        return;
+    }
+
+    if(amount <= 0 || people <= 0){
+
+        alert("Enter valid amount and people.");
+        return;
+    }
+
+    let share = amount / people;
+
+    let transaction = {
+        name:name,
+        amount:amount,
+        people:people,
+        share:share,
+        paidBy:paidBy
+    };
+
+    transactions.push(transaction);
+
+    localStorage.setItem(
+        "transactions",
+        JSON.stringify(transactions)
+    );
+
+    document.getElementById("result").innerHTML =
+        "<b>Bill Split Successfully!</b><br><br>" +
+        "Total Amount: ₹" + amount.toFixed(2) +
+        "<br>People: " + people +
+        "<br>Each Person Pays: ₹" + share.toFixed(2);
+
+    document.getElementById("expenseName").value="";
+    document.getElementById("amount").value="";
+    document.getElementById("people").value="";
+    document.getElementById("paidBy").value="";
+
+    displayTransactions();
+}
+
+/* Display Transactions */
+function displayTransactions(){
+
+    let history =
+        document.getElementById("history");
+
+    history.innerHTML="";
+
+    let total=0;
+    let people=0;
+
+    transactions.forEach(function(t,index){
+
+        total += t.amount;
+        people += t.people;
+
+        history.innerHTML += `
+        <tr>
+            <td>${t.name}</td>
+            <td>₹${t.amount.toFixed(2)}</td>
+            <td>₹${t.share.toFixed(2)}</td>
+            <td>${t.paidBy}</td>
+            <td>
+                <button class="delete"
+                    onclick="deleteTransaction(${index})">
+                    Delete
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("totalExpense")
+        .innerText = "₹" + total.toFixed(2);
+
+    document.getElementById("totalTransactions")
+        .innerText = transactions.length;
+
+    document.getElementById("totalPeople")
+        .innerText = people;
+}
+
+/* Delete Transaction */
+function deleteTransaction(index){
+
+    if(confirm("Delete this transaction?")){
+
+        transactions.splice(index,1);
+
+        localStorage.setItem(
+            "transactions",
+            JSON.stringify(transactions)
+        );
+
+        displayTransactions();
+    }
+}
+
+/* Load saved data */
+displayTransactions();
+
+</script>
+
+</body>
+</html>
